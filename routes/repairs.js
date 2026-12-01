@@ -1,10 +1,9 @@
 import { Router } from 'express';
 import { ObjectId } from 'mongodb';
-import crypto from 'node:crypto';
 import { COLLECTIONS, REPAIR_STATUSES, BUDGET_CHANGE_STATUSES } from '../config/collections.js';
 import { requireAuth, requireRepairer } from '../lib/auth.js';
 import {
-  cleanString, escapeRegex, isNonEmptyString, parseAmount, parseDate, rejectSensitiveBody,
+  cleanString, escapeRegex, isNonEmptyString, newPublicToken, parseAmount, parseDate, rejectSensitiveBody,
   serializeRepair, serializePublicRepair, stripNulls,
 } from '../lib/validate.js';
 
@@ -115,7 +114,8 @@ export function createRepairsRouter(getDb) {
         initialBudget: budget.value,
         estimatedDate: estimated.value,
         status,
-        publicToken: crypto.randomBytes(24).toString('hex'),
+        // Token público único, aleatorio y no adivinable; nunca el folio.
+        publicToken: newPublicToken(),
         timeline: [{ status, note: 'Reparación registrada', createdAt: now, repairerId: new ObjectId(req.auth.id) }],
         budgetChanges: [],
         isDemo: false,
@@ -133,12 +133,20 @@ export function createRepairsRouter(getDb) {
   router.get('/repairs/:folio', async (req, res, next) => {
     try {
       const db = getDb();
-      const doc = await db.collection(COLLECTIONS.repairs).findOne({
+      const repairs = db.collection(COLLECTIONS.repairs);
+      const doc = await repairs.findOne({
         workshopId: workshopObjectId(req),
         folio: req.params.folio,
       });
       if (!doc) {
         return res.status(404).json({ error: `No existe una reparación con el folio "${req.params.folio}" en tu taller.` });
+      }
+      // Reparaciones anteriores sin token: se genera y conserva uno nuevo
+      // (no se elimina ni modifica ningún otro dato de la reparación).
+      if (!doc.publicToken) {
+        const token = newPublicToken();
+        await repairs.updateOne({ _id: doc._id }, { $set: { publicToken: token } });
+        doc.publicToken = token;
       }
       res.json(serializeRepair(doc));
     } catch (error) {
@@ -280,7 +288,7 @@ export function createRepairsRouter(getDb) {
       const db = getDb();
       const doc = await db.collection(COLLECTIONS.repairs).findOne({ publicToken: req.params.token });
       if (!doc) {
-        return res.status(404).json({ error: 'No existe una reparación con ese enlace público.' });
+        return res.status(404).json({ message: 'No se encontró información de seguimiento para este enlace.' });
       }
       res.json(serializePublicRepair(doc));
     } catch (error) {

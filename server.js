@@ -52,8 +52,6 @@ app.get('/api/health', async (req, res) => {
       backend: 'disponible',
       mongodb: 'conectado',
       database: db.databaseName,
-      experiment: 'E1',
-      auth: 'sesión firmada de demostración',
       timestamp: new Date().toISOString(),
     });
   } catch (error) {

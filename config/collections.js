@@ -16,6 +16,18 @@ const statuses = [
 
 export const REPAIR_STATUSES = statuses;
 
+// Etiquetas legibles en español para el dueño del equipo (vista pública).
+export const STATUS_LABELS = {
+  received: 'Recibido',
+  diagnosis: 'En diagnóstico',
+  waiting_authorization: 'Esperando autorización',
+  in_repair: 'En reparación',
+  waiting_part: 'Esperando refacción',
+  ready_for_pickup: 'Listo para entrega',
+  delivered: 'Entregado',
+  cancelled: 'Cancelado',
+};
+
 export const BUDGET_CHANGE_STATUSES = ['pending', 'approved', 'rejected', 'not_applicable'];
 
 export const WORKSHOP_CODES = ['E1-T01', 'E1-T02', 'E1-T03'];

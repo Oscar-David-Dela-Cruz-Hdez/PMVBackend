@@ -55,11 +55,11 @@ Estas contraseñas son **de demostración**, están pensadas para entorno local 
 | GET | `/api/auth/me` | sí | Datos de la sesión actual. |
 | POST | `/api/auth/logout` | sí | Cierre de sesión. |
 | GET | `/api/repairs` | reparador | Reparaciones **del taller de la sesión**; filtros `?status=` y `?q=` (folio, equipo, falla, diagnóstico, alias). |
-| POST | `/api/repairs` | reparador | Crea reparación (obligatorios: `folio`, `deviceType`, `reportedIssue`, `status`; 409 si el folio ya existe en el taller). |
-| GET | `/api/repairs/:folio` | reparador | Detalle (404 si no es de tu taller). |
+| POST | `/api/repairs` | reparador | Crea reparación (obligatorios: `folio`, `deviceType`, `reportedIssue`, `status`; 409 si el folio ya existe en el taller). Genera automáticamente `publicToken` (`crypto.randomBytes(24)`) y devuelve la reparación con `publicUrl` (`PUBLIC_FRONTEND_URL` + `/seguimiento/:publicToken`). |
+| GET | `/api/repairs/:folio` | reparador | Detalle (404 si no es de tu taller). Si la reparación no tiene `publicToken` (datos anteriores), se genera y conserva uno nuevo. Incluye `publicUrl`. |
 | PATCH | `/api/repairs/:folio` | reparador | Actualiza `diagnosis`, `initialBudget`, `estimatedDate`, `status`; cada cambio de estado agrega al `timeline` y refresca `updatedAt`. |
 | POST | `/api/repairs/:folio/budget-changes` | reparador | Falla adicional: `reason`, `amount`, `authorizationStatus`, `authorizationNote?`. |
-| GET | `/api/public/repairs/:token` | pública | Solo lectura: folio, equipo, falla, diagnóstico, estado, fecha estimada, historial sin notas, cambios de presupuesto, última actualización. **Sin alias, token, IDs internos, notas internas ni datos del reparador.** |
+| GET | `/api/public/repairs/:token` | pública | Solo lectura para el dueño del equipo: `folio`, `deviceType`, `deviceModel`, `reportedIssue`, `diagnosis`, `status`, `statusLabel`, `estimatedAmount`, `budgetAuthorizationStatus`, `createdAt`, `updatedAt` y `timeline` (`status`, `label`, `createdAt`). 404 con `{ "message": "No se encontró información de seguimiento para este enlace." }` si el token no existe. **Sin alias, token, IDs internos, notas internas, datos del reparador ni datos de experimentos/incidencias.** |
 | POST | `/api/experiment-records` | reparador | Registro E1 de una reparación elegible (o exclusión justificada); 409 si ya existe registro para esa reparación (usar PATCH). |
 | GET | `/api/experiment-records` | sí | Lista; el reparador ve solo su taller, el admin puede filtrar `?workshopCode=&repairFolio=&journeyNumber=`. |
 | PATCH | `/api/experiment-records/:id` | reparador | Actualiza el registro de tu taller (403 si es de otro taller). |
