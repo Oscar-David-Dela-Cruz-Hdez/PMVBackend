@@ -55,7 +55,7 @@ Estas contraseñas son **de demostración**, están pensadas para entorno local 
 | GET | `/api/auth/me` | sí | Datos de la sesión actual. |
 | POST | `/api/auth/logout` | sí | Cierre de sesión. |
 | GET | `/api/repairs` | reparador | Reparaciones **del taller de la sesión**; filtros `?status=` y `?q=` (folio, equipo, falla, diagnóstico, alias). |
-| POST | `/api/repairs` | reparador | Crea reparación (obligatorios: `folio`, `deviceType`, `reportedIssue`, `status`; 409 si el folio ya existe en el taller). Genera automáticamente `publicToken` (`crypto.randomBytes(24)`) y devuelve la reparación con `publicUrl` (`PUBLIC_FRONTEND_URL` + `/seguimiento/:publicToken`). |
+| POST | `/api/repairs` | reparador | Crea reparación (obligatorios: `folio`, `deviceType`, `reportedIssue`, `status`; 409 si el folio ya existe en el taller). Genera automáticamente `publicToken` (`crypto.randomBytes(24)`) y devuelve la reparación con `publicUrl` (`PUBLIC_FRONTEND_URL` + `/seguimiento/:publicToken`; por defecto `https://pmv-frontend.vercel.app`, sin usar localhost). |
 | GET | `/api/repairs/:folio` | reparador | Detalle (404 si no es de tu taller). Si la reparación no tiene `publicToken` (datos anteriores), se genera y conserva uno nuevo. Incluye `publicUrl`. |
 | PATCH | `/api/repairs/:folio` | reparador | Actualiza `diagnosis`, `initialBudget`, `estimatedDate`, `status`; cada cambio de estado agrega al `timeline` y refresca `updatedAt`. |
 | POST | `/api/repairs/:folio/budget-changes` | reparador | Falla adicional: `reason`, `amount`, `authorizationStatus`, `authorizationNote?`. |
@@ -116,7 +116,7 @@ Interpretación (documentada, no es una afirmación de resultado): `detención` 
 ## Verificación rápida con curl
 
 ```bash
-B=http://localhost:4000/api
+B=https://pmvbackend.onrender.com/api
 curl $B/health
 TOKEN=$(curl -s -X POST $B/auth/login -H 'Content-Type: application/json' \
   -d '{"workshopCode":"E1-T01","password":"demo1234"}' | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log(JSON.parse(d).token))")
